@@ -75,6 +75,7 @@ async def cb_admin_stats(callback: CallbackQuery):
     text = (
         "📊 <b>Bot Statistikasi:</b>\n\n"
         f"👥 <b>Foydalanuvchilar:</b> {stats.get('total_users', 0)} ta\n"
+        f"📝 <b>Anketa to'ldirganlar:</b> {stats.get('registered_users', 0)} ta\n"
         f"👨‍🏫 <b>Ustozlar soni:</b> {stats.get('total_teachers', 0)} ta\n"
         f"🛡 <b>Adminlar soni:</b> {stats.get('total_admins', 0)} ta\n"
         f"━━━━━━━━━━━━━━━━━━━\n"

@@ -44,6 +44,9 @@ def get_admin_main_inline() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
+                InlineKeyboardButton(text="📢 Xabar yuborish", callback_data="adm_broadcast")
+            ],
+            [
                 InlineKeyboardButton(text="👨‍🏫 Ustozlar boshqaruvi", callback_data="adm_manage_teachers"),
                 InlineKeyboardButton(text="🛡 Adminlar boshqaruvi", callback_data="adm_manage_admins")
             ],

@@ -67,6 +67,13 @@ class Database:
                 )
             """)
 
+            # Webinar anketasi: ism, telefon, viloyat (users jadvaliga ustunlar)
+            async with db.execute("PRAGMA table_info(users)") as cursor:
+                have = {row[1] for row in await cursor.fetchall()}
+            for col in ("reg_name", "phone", "region", "registered_at"):
+                if col not in have:
+                    await db.execute(f"ALTER TABLE users ADD COLUMN {col} TEXT")
+
             # Bosh adminlarni avtomatik ro'yxatga kiritish
             for admin_id in SUPER_ADMINS:
                 await db.execute("""
@@ -95,6 +102,76 @@ class Database:
             async with db.execute("SELECT COUNT(*) FROM users") as cursor:
                 row = await cursor.fetchone()
                 return row[0] if row else 0
+
+    # --- BIR MARTALIK BELGILAR (masalan, yangilik xabari) ---
+    async def claim_once(self, key: str) -> bool:
+        """True — birinchi marta (belgi qo'yildi); False — avval bajarilgan."""
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute("CREATE TABLE IF NOT EXISTS done_once (key TEXT PRIMARY KEY, "
+                             "created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)")
+            cursor = await db.execute("INSERT OR IGNORE INTO done_once (key) VALUES (?)", (key,))
+            await db.commit()
+            return cursor.rowcount == 1
+
+    # --- ANKETA (WEBINAR RO'YXATI) ---
+    async def save_registration(self, telegram_id: int, name: str, phone: str, region: str):
+        async with aiosqlite.connect(self.db_path) as db:
+            await db.execute("""
+                INSERT INTO users (telegram_id, reg_name, phone, region, registered_at)
+                VALUES (?, ?, ?, ?, CURRENT_TIMESTAMP)
+                ON CONFLICT(telegram_id) DO UPDATE SET
+                    reg_name = excluded.reg_name, phone = excluded.phone,
+                    region = excluded.region, registered_at = excluded.registered_at
+            """, (telegram_id, name, phone, region))
+            await db.commit()
+
+    async def is_registered(self, telegram_id: int) -> bool:
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute(
+                "SELECT 1 FROM users WHERE telegram_id = ? AND registered_at IS NOT NULL", (telegram_id,)
+            ) as cursor:
+                return await cursor.fetchone() is not None
+
+    async def get_user(self, telegram_id: int) -> Optional[Dict[str, Any]]:
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute("SELECT * FROM users WHERE telegram_id = ?", (telegram_id,)) as cursor:
+                row = await cursor.fetchone()
+                return dict(row) if row else None
+
+    async def find_user(self, query: str) -> Optional[Dict[str, Any]]:
+        """Telegram ID, @username yoki telefon raqami bo'yicha foydalanuvchini topish"""
+        q = query.strip()
+        digits = "".join(ch for ch in q if ch.isdigit())
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            tries = []
+            if q.isdigit():
+                tries.append(("SELECT * FROM users WHERE telegram_id = ?", int(q)))
+            if not digits or q.startswith("@"):
+                tries.append(("SELECT * FROM users WHERE LOWER(username) = LOWER(?)", q.lstrip("@")))
+            if len(digits) >= 9:
+                tries.append(("SELECT * FROM users WHERE phone LIKE ? ORDER BY registered_at DESC",
+                              f"%{digits[-9:]}"))
+            for sql, arg in tries:
+                async with db.execute(sql, (arg,)) as cursor:
+                    row = await cursor.fetchone()
+                    if row:
+                        return dict(row)
+        return None
+
+    async def get_all_user_ids(self) -> List[int]:
+        async with aiosqlite.connect(self.db_path) as db:
+            async with db.execute("SELECT telegram_id FROM users ORDER BY telegram_id") as cursor:
+                return [row[0] for row in await cursor.fetchall()]
+
+    async def get_registrations(self) -> List[Dict[str, Any]]:
+        async with aiosqlite.connect(self.db_path) as db:
+            db.row_factory = aiosqlite.Row
+            async with db.execute(
+                "SELECT * FROM users WHERE registered_at IS NOT NULL ORDER BY registered_at"
+            ) as cursor:
+                return [dict(row) for row in await cursor.fetchall()]
 
     # --- ADMIN OPERATIONS ---
     async def is_admin(self, telegram_id: int) -> bool:
@@ -258,6 +335,9 @@ class Database:
             stats = {}
             async with db.execute("SELECT COUNT(*) FROM users") as cursor:
                 stats['total_users'] = (await cursor.fetchone())[0]
+
+            async with db.execute("SELECT COUNT(*) FROM users WHERE registered_at IS NOT NULL") as cursor:
+                stats['registered_users'] = (await cursor.fetchone())[0]
 
             async with db.execute("SELECT COUNT(*) FROM admins") as cursor:
                 stats['total_admins'] = (await cursor.fetchone())[0]
