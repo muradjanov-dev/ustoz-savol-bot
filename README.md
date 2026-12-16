@@ -11,6 +11,16 @@ Foydalanuvchilarga ustozga savol yo'llash, adminlarga savollarni moderatsiya qil
   - 📋 O'zining barcha yuborgan savollari va ularning holatini (kutilmoqda, tasdiqlandi, javob berildi, rad etildi) ko'rish.
   - 🔔 Savol tasdiqlanganda yoki ustoz javob berganda darhol xabardor bo'lish.
 
+- **Webinar anketasi:**
+  - 🌿 Botga kirgan har bir odam «Bunyodkor Oila Webinariga xush kelibsiz!» xabarini oladi va ketma-ket **ismi**, **telefon raqami** (tugma yoki yozib) va **viloyati** so'raladi.
+  - 📝 To'ldirilgan anketa darhol barcha adminlarga «✉️ Xabar yozish» tugmasi bilan keladi.
+  - 🧪 `/anketa` — anketani qayta to'ldirish (adminlar sinab ko'rishi uchun).
+
+- **Xabar yuborish (⚙️ Admin Panel → 📢 Xabar yuborish):**
+  - 👥 Hammaga yoki 👤 bitta odamga (ID, @username yoki telefon bo'yicha).
+  - Istalgan turdagi va bir nechta xabar birdaniga (albomlar ham), «📋 Nusxa» yoki «↪️ Forward» qilib.
+  - Oxirida hisobot: yetkazildi / bloklagan / xato. 📥 Anketalarni CSV (Excel) faylga olish.
+
 - **Adminlar uchun:**
   - 🛡 Bosh adminlar: `7909561860`, `917456291`.
   - 📨 Yangi savollarni qabul qilish: yuboruvchining to'liq ma'lumotlari (Ism, Familiya, Username, Telegram ID, Profil havolasi, Sana).
